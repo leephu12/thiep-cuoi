@@ -615,7 +615,7 @@ section.date{position:relative;height:320vh;background:#141011;color:#FBF4EA}
       set(cN2,'opacity',n2.toFixed(3)); set(cN2,'transform','translate3d('+lerp(55,0,n2).toFixed(2)+'vw,0,0)');
       set(cAnd,'opacity',seg(cp,.25,.38).toFixed(3));
       set(cDate,'opacity',dd.toFixed(3)); set(cDate,'transform','translate3d(0,'+lerp(30,0,dd).toFixed(1)+'px,0)');
-      var out=seg(cp,.6,.76);
+      var out=seg(cp,.48,.62);
       set(cTxt,'opacity',(1-out).toFixed(3)); set(cTxt,'transform','translate3d(0,'+(-out*14).toFixed(2)+'vh,0) scale('+lerp(1,.9,out).toFixed(4)+')');
       set(cMat,'left',(ix-mp)+'px'); set(cMat,'top',(iy-mp)+'px'); set(cMat,'width',(cw-2*ix+2*mp)+'px'); set(cGlow,'left',(ix-mp*3)+'px'); set(cGlow,'top',(iy-mp*2)+'px'); set(cGlow,'width',(cw-2*ix+6*mp)+'px'); set(cGlow,'height',(vh-iy-ib+4*mp)+'px'); set(cMat,'height',(vh-iy-ib+2*mp)+'px');
       var mo=seg(cp,.78,.92); set(cMat,'opacity',mo.toFixed(3)); set(cGlow,'opacity',mo.toFixed(3)); 
