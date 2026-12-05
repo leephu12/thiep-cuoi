@@ -97,7 +97,7 @@ section{position:relative}
 /* ---------- 00 HERO : blurred rings + logo ---------- */
 .hero{height:210vh;background:#1a1314}
 .hero .bg{position:absolute;inset:0;will-change:transform,opacity}
-.hero .bg img{width:100%;height:100%;object-fit:cover;object-position:50% 58%}
+.hero .bg img{width:100%;height:100%;object-fit:cover;object-position:45% 50%}
 .hero .blur img{transform:scale(1.12)}
 .hero .sharp{opacity:0}
 .hero .veil{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(26,19,20,.25),rgba(26,19,20,.65));}
@@ -125,7 +125,7 @@ section{position:relative}
 .fin{position:absolute;inset:0;will-change:transform;transform-origin:50% 50%}
 .couple .frame img{width:100%;height:100%;object-fit:cover;will-change:transform}
 .couple .frame .img2{position:absolute;inset:0;overflow:hidden;transform:translate3d(0,100%,0);will-change:transform;z-index:1}
-.couple .frame .img2 img{transform:translate3d(0,-100%,0)}
+.couple .frame .img2 img{transform:translate3d(0,-100%,0);position:absolute;left:0;top:0}
 .couple .frame::after{content:"";position:absolute;inset:0;z-index:2;background:linear-gradient(180deg,rgba(20,14,15,.5),rgba(20,14,15,.3) 45%,rgba(20,14,15,.55))}
 .couple .txt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#FBF4EA;padding:var(--header) var(--gutter) 0;will-change:transform,opacity}
 .couple .txt .caps{letter-spacing:.24em;font-size:clamp(12px,1.25vw,16px);line-height:1.7}
@@ -453,7 +453,7 @@ section.date{position:relative;height:320vh;background:#141011;color:#FBF4EA}
     <div class="list">
       <figure class="io"><i class="shd"></i><div class="pr"><div class="zoomwrap wipe sl mat"><div class="ph"><img decoding="async" data-zoom src="assets/img/p07.jpg" alt=""></div></div></div></figure>
       <figure class="io"><i class="shd"></i><div class="pr"><div class="zoomwrap wipe sr mat"><div class="ph"><img decoding="async" data-zoom src="assets/img/p08.jpg" alt=""></div></div></div></figure>
-      <figure class="io"><i class="shd"></i><div class="pr"><div class="zoomwrap wipe sl mat"><div class="ph"><img decoding="async" data-zoom src="assets/img/p09.jpg" alt="" style="object-position:40% 50%"></div></div></div></figure>
+      <figure class="io"><i class="shd"></i><div class="pr"><div class="zoomwrap wipe sl mat"><div class="ph"><img decoding="async" data-zoom src="assets/img/p09.jpg" alt="" style="object-position:57% 50%"></div></div></div></figure>
       <figure class="io"><i class="shd"></i><div class="pr"><div class="zoomwrap wipe sr mat"><div class="ph"><img decoding="async" data-zoom src="assets/img/p10.jpg" alt="" style="object-position:45% 50%"></div></div></div></figure>
       <figure class="io"><i class="shd"></i><div class="pr"><div class="zoomwrap wipe sl mat"><div class="ph"><img decoding="async" data-zoom src="assets/img/p11.jpg" alt="" style="object-position:62% 50%"></div></div></div></figure>
       <figure class="io"><i class="shd"></i><div class="pr"><div class="zoomwrap wipe sr mat"><div class="ph"><img decoding="async" data-zoom src="assets/img/p12.jpg" alt=""></div></div></div></figure>
@@ -598,8 +598,12 @@ section.date{position:relative;height:320vh;background:#141011;color:#FBF4EA}
       var cp=prog('couple',y), cw=document.documentElement.clientWidth||vw;
       var sk=ease(seg(cp,.64,.9));
       var mp=cw<820?24:Math.min(44,Math.max(30,cw*.028)), iy=HEAD+mp+16, ix=cw<820?30:Math.max(30+mp,cw*.16), ib=mp+72, iy=HEAD+mp+40;
+      var aW=cw-2*ix, aH=vh-iy-ib, car=cImg2.naturalWidth?cImg2.naturalWidth/cImg2.naturalHeight:.673;
+      if(aW/aH>car){ ix=(cw-aH*car)/2; } else { var cex=(aH-aW/car)/2; iy+=cex; ib+=cex; }
       var sx=lerp(1,(cw-2*ix)/cw,sk), sy=lerp(1,(vh-iy-ib)/vh,sk), ty=lerp(0,(iy-ib)/2,sk);
       var m=Math.max(sx,sy), zk=lerp(1.22,1.02,eout(seg(cp,0,.9)));
+      var ciw=lerp(cw,cw*sx/(m*zk),sk), cih=lerp(vh,vh*sy/(m*zk),sk);
+      set(cImg2,'width',ciw.toFixed(1)+'px'); set(cImg2,'height',cih.toFixed(1)+'px'); set(cImg2,'left',((cw-ciw)/2).toFixed(1)+'px'); set(cImg2,'top',((vh-cih)/2).toFixed(1)+'px');
       set(cFrame,'transform','translate3d(0,'+ty.toFixed(1)+'px,0) scale('+sx.toFixed(4)+','+sy.toFixed(4)+')');
       set(cIn,'transform','scale('+(m*zk/sx).toFixed(4)+','+(m*zk/sy).toFixed(4)+')');
       var w2=ease(seg(cp,.38,.56));
@@ -624,7 +628,9 @@ section.date{position:relative;height:320vh;background:#141011;color:#FBF4EA}
       var w0=Math.min(vw*.34,340), h0=w0*1.3; if(vw<820){ w0=vw*.56; h0=w0*1.35; }
       var zx=lerp(w0/vw,1,g), zy=lerp(h0/vh,1,g), zm=Math.max(zx,zy), zz=lerp(1.3,1,g);
       set(zPic,'transform','scale('+zx.toFixed(4)+','+zy.toFixed(4)+')');
-      set(zIn,'transform','scale('+(zm*zz/zx).toFixed(4)+','+(zm*zz/zy).toFixed(4)+')');
+      var zi=zIn.firstElementChild, zar=zi.naturalWidth?zi.naturalWidth/zi.naturalHeight:.663, zWr=Math.max(vw,vh*zar), zox=(vw-zWr)/2, zhv=vw*zx/(zm*zz)/2;
+      var zt=(vw/2-(zox+.57*zWr))*(1-g); zt=Math.min(zt,vw/2-zhv-zox); zt=Math.max(zt,vw/2+zhv-zox-zWr);
+      set(zIn,'transform','scale('+(zm*zz/zx).toFixed(4)+','+(zm*zz/zy).toFixed(4)+') translate3d('+zt.toFixed(1)+'px,0,0)');
       var ia=eout(seg(zp,.02,.42)), ib=eout(seg(zp,.12,.52)), dr=seg(zp,.5,1)*vw*.03;
       set(zA,'transform','translate3d('+(lerp(vw,(vw-zA._w)/2,ia)-dr).toFixed(1)+'px,0,0)');
       set(zB,'transform','translate3d('+(lerp(-zB._w,(vw-zB._w)/2,ib)+dr).toFixed(1)+'px,0,0)');
