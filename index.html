@@ -205,9 +205,17 @@ section{position:relative}
 .sent .lock{display:flex;align-items:center;gap:8px;font-family:var(--text);text-transform:uppercase;letter-spacing:.18em;font-size:11px;color:var(--pkd);margin-bottom:8px}
 .sent .lock svg{width:14px;height:14px;flex:none}
 .sent .who{font-family:var(--display);font-style:italic;font-size:24px;color:var(--pk)}
-.sent .msg{margin-top:4px;color:var(--ink);font-size:17px;line-height:1.6;white-space:pre-wrap;filter:blur(4px);transition:filter .5s ease;cursor:pointer;user-select:none}
-.sent .item.show .msg{filter:none;user-select:text}
-.sent .hint{font-size:14px;color:rgba(142,78,93,.85);font-style:italic;margin-top:8px}
+.sent .msg{margin-top:4px;color:var(--ink);font-size:17px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.sent .when{font-family:var(--text);text-transform:uppercase;letter-spacing:.18em;font-size:11px;color:var(--pkd);margin-top:10px;opacity:.75}
+.wall{margin-top:clamp(40px,7vh,64px)}
+.wall .wt{font-family:"Pinyon Script",var(--display);font-size:clamp(34px,5vw,46px);color:var(--pk);line-height:1.1;margin:0}
+.wall .wc{font-size:15px;font-style:italic;color:rgba(142,78,93,.85);margin:6px 0 0}
+.wall .sent{position:relative}
+.wall .sent{padding:0 6px 24px;margin-left:-6px;margin-right:-6px}
+.wall.clip .sent{max-height:var(--clipH,640px);overflow:hidden;-webkit-mask:linear-gradient(180deg,#000 calc(100% - 130px),transparent);mask:linear-gradient(180deg,#000 calc(100% - 130px),transparent)}
+.wall .more{margin-top:18px;font-family:var(--text);font-size:12px;letter-spacing:.22em;text-transform:uppercase;padding:12px 26px;background:transparent;color:var(--pkd);border:1px solid rgba(142,78,93,.5);cursor:pointer;transition:background .3s,color .3s}
+.wall .more:hover{background:var(--pk);color:#FFF8F5;border-color:var(--pk)}
+.wall .empty{font-style:italic;color:rgba(142,78,93,.85);margin-top:16px}
 .gift{margin-top:clamp(40px,7vh,70px);display:flex;flex-direction:column;align-items:center}
 .gift button{background:none;border:0;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;color:var(--pk)}
 .gift .env{position:relative;display:block;width:clamp(180px,20vw,240px);aspect-ratio:1.6;margin:14px 0 4px;background:#C88692 url("assets/deco/env-damask.jpg") 0 0/140px 87.5px repeat;box-shadow:0 18px 26px -14px rgba(110,45,60,.45),0 2px 4px rgba(110,45,60,.18);animation:envF 4.6s ease-in-out infinite;transition:transform .4s}
@@ -496,7 +504,7 @@ section.date{position:relative;height:320vh;background:#141011;color:#FBF4EA}
         <div class="send"><button type="submit" id="wSend">Gửi lời chúc</button></div>
       </form>
       </div></div>
-      <div class="sent" id="wSent" aria-live="polite"></div>
+      <div class="wall" id="wWall"><h3 class="wt">Lời chúc gửi đến</h3><p class="wc" id="wCount"></p><div class="sent" id="wSent" aria-live="polite"></div><button type="button" class="more" id="wMore" hidden></button></div>
       <div class="gift su">
         <button type="button" id="giftBtn" aria-haspopup="dialog" aria-controls="qrm">
           <span class="lbl">Quà mừng</span>
@@ -747,21 +755,54 @@ section.date{position:relative;height:320vh;background:#141011;color:#FBF4EA}
     }
   })();
 
-  /* wishes: saved on this device only, shown blurred to the sender; optional Google Form forwarding */
+  /* wishes: public wall read from the Google Sheet (JSONP gviz), new wishes posted to the Google Form */
   (function(){
-    var FORM={action:'https://docs.google.com/forms/d/e/1FAIpQLScMsy9Jz8IK2Ea6yiQM3nVUqBPX6eUl6I5qX5e8r1_pnlvlsw/formResponse',name:'entry.1798735722',msg:'entry.1324948550'}; /* set to a Google Form formResponse URL + entry ids to forward wishes to the couple */
-    var f=document.getElementById('wishForm'), out=document.getElementById('wSent'), err=document.getElementById('wErr'), btn=document.getElementById('wSend'); if(!f) return;
-    var KEY='thiep-loi-chuc', LOCK='<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>';
+    var FORM={action:'https://docs.google.com/forms/d/e/1FAIpQLScMsy9Jz8IK2Ea6yiQM3nVUqBPX6eUl6I5qX5e8r1_pnlvlsw/formResponse',name:'entry.1798735722',msg:'entry.1324948550'};
+    var SHEET='1G52JLtrjCgMN_tMd3sqAh5FEoivaZw3LayOGtFCy5q4', SHOW=3;
+    var f=document.getElementById('wishForm'), out=document.getElementById('wSent'), err=document.getElementById('wErr'), btn=document.getElementById('wSend'), wall=document.getElementById('wWall'), more=document.getElementById('wMore'), cnt=document.getElementById('wCount'); if(!f) return;
+    var KEY='thiep-loi-chuc', open=false, remote=[], seq=0;
     function load(){ try{ return JSON.parse(localStorage.getItem(KEY)||'[]'); }catch(e){ return []; } }
     function save(a){ try{ localStorage.setItem(KEY,JSON.stringify(a)); }catch(e){} }
+    /* only keep this device's own wishes for 30 min, until the Sheet has them */
+    save(load().filter(function(w){ return w.t && Date.now()-w.t<30*60e3; }));
+    function norm(x){ return String(x||'').replace(/\s+/g,' ').trim().toLowerCase(); }
     function card(w){ var d=document.createElement('div'); d.className='item';
-      var l=document.createElement('div'); l.className='lock'; l.innerHTML=LOCK; l.appendChild(document.createTextNode('Đã gửi · chỉ bạn nhìn thấy'));
       var n=document.createElement('div'); n.className='who'; n.textContent=w.name;
-      var m=document.createElement('div'); m.className='msg'; m.textContent=w.msg; m.title='Chạm để xem';
-      var h=document.createElement('div'); h.className='hint'; h.textContent='Lời chúc đã được niêm phong. Chạm để xem lại.';
-      m.addEventListener('click',function(){ d.classList.toggle('show'); h.textContent=d.classList.contains('show')?'Chạm lần nữa để niêm phong lại.':'Lời chúc đã được niêm phong. Chạm để xem lại.'; });
-      d.appendChild(l); d.appendChild(n); d.appendChild(m); d.appendChild(h); return d; }
-    load().forEach(function(w){ out.appendChild(card(w)); });
+      var m=document.createElement('div'); m.className='msg'; m.textContent=w.msg;
+      d.appendChild(n); d.appendChild(m);
+      if(w.when){ var t=document.createElement('div'); t.className='when'; t.textContent=w.when; d.appendChild(t); }
+      return d; }
+    function render(){
+      var seen={}, list=[];
+      remote.forEach(function(w){ seen[norm(w.name)+'|'+norm(w.msg)]=1; list.push(w); });
+      load().forEach(function(w){ if(!seen[norm(w.name)+'|'+norm(w.msg)]) list.push({name:w.name,msg:w.msg,when:'Vừa gửi',t:w.t}); });
+      list.sort(function(a,b){ return (b.t||0)-(a.t||0); });
+      out.innerHTML='';
+      list.forEach(function(w){ out.appendChild(card(w)); });
+      cnt.textContent=list.length?(list.length+' lời chúc'):'Hãy là người đầu tiên gửi lời chúc nhé';
+      var many=list.length>SHOW;
+      more.hidden=!many;
+      if(many && !open){
+        var kids=out.children, h=0; for(var i=0;i<SHOW;i++) h=kids[i].offsetTop+kids[i].offsetHeight;
+        wall.style.setProperty('--clipH',(h+40)+'px'); wall.classList.add('clip');
+        more.textContent='Xem tất cả '+list.length+' lời chúc';
+      } else { wall.classList.remove('clip'); more.textContent='Thu gọn'; }
+    }
+    more.addEventListener('click',function(){ open=!open; render(); if(!open){ var y=wall.getBoundingClientRect().top+scrollY-90; if(window.lenis&&lenis.scrollTo) lenis.scrollTo(y); else scrollTo(0,y); } });
+    function parseDate(v){ var m=/Date\((\d+),(\d+),(\d+)(?:,(\d+),(\d+),(\d+))?\)/.exec(v||''); return m?new Date(+m[1],+m[2],+m[3],+(m[4]||0),+(m[5]||0),+(m[6]||0)):null; }
+    function fetchWall(){
+      var cb='__wish'+(++seq), sc=document.createElement('script');
+      window[cb]=function(r){ try{
+        var rows=(r&&r.table&&r.table.rows)||[];
+        remote=rows.map(function(row){ var c=row.c||[], d=c[0]&&parseDate(c[0].v);
+          return {name:c[1]&&c[1].v, msg:c[2]&&c[2].v, t:d?d.getTime():0, when:d?(('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2)+'.'+d.getFullYear()):''}; })
+          .filter(function(w){ return w.name&&w.msg; });
+        render(); }catch(e){} delete window[cb]; sc.remove(); };
+      sc.onerror=function(){ delete window[cb]; sc.remove(); };
+      sc.src='https://docs.google.com/spreadsheets/d/'+SHEET+'/gviz/tq?tqx=responseHandler:'+cb+'&headers=1&tq='+encodeURIComponent('select A,B,C')+'&_='+Date.now();
+      document.head.appendChild(sc);
+    }
+    render(); fetchWall();
     f.addEventListener('submit',function(e){ e.preventDefault();
       var name=f.name.value.trim(), msg=f.msg.value.trim(); err.textContent='';
       if(!name){ err.textContent='Bạn điền tên người gửi nhé.'; f.name.focus(); return; }
@@ -769,7 +810,8 @@ section.date{position:relative;height:320vh;background:#141011;color:#FBF4EA}
       var w={name:name,msg:msg,t:Date.now()}, all=load(); all.push(w); save(all);
       if(FORM.action){ try{ var body=encodeURIComponent(FORM.name)+'='+encodeURIComponent(name)+'&'+encodeURIComponent(FORM.msg)+'='+encodeURIComponent(msg); fetch(FORM.action,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body,keepalive:true}).catch(function(){ var i=new Image(); i.src=FORM.action+'?'+body+'&submit=Submit'; }); }catch(x){} }
       btn.disabled=true; btn.textContent='Đã gửi';
-      out.appendChild(card(w)); f.msg.value='';
+      f.msg.value=''; render();
+      setTimeout(fetchWall,5000);
       setTimeout(function(){ btn.disabled=false; btn.textContent='Gửi lời chúc'; },1800);
     });
   })();
